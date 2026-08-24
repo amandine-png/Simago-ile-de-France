@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Rapport de performance — SIMAGO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --linen:#EDEBE5;
+    --beige:#F4F2EF;
+    --haze:#DBE4EA;
+    --haze-2:#c9d7e2;
+    --pulse:#3568F6;
+    --pulse-dark:#2952d1;
+    --pulse-soft:rgba(53,104,246,.08);
+    --darkblue:#0B355F;
+    --amber:#D98A3D;
+    --amber-soft:rgba(217,138,61,.12);
+    --green:#1F7A4D;
+    --black:#111011;
+    --white:#FFFFFF;
+    --gray:#6b7480;
+    --line:#e6e1d5;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Inter',-apple-system,sans-serif;
+    background:var(--linen);
+    color:var(--black);
+    background-image:
+      radial-gradient(circle at 100% 0%, rgba(53,104,246,.07), transparent 42%),
+      radial-gradient(circle at 0% 30%, rgba(11,53,95,.05), transparent 40%);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:40px 24px 80px;}
+  h1,h2,h3{font-family:'Crimson Pro',Georgia,serif;font-weight:600;}
+
+  header{
+    position:relative;
+    background:linear-gradient(135deg,var(--pulse) 0%,var(--pulse-dark) 100%);
+    color:#fff;
+    border-radius:22px;
+    padding:44px 44px 40px;
+    margin-bottom:30px;
+    overflow:hidden;
+    box-shadow:0 12px 30px -12px rgba(37,73,180,.45);
+  }
+  header .wire{position:absolute;top:0;right:0;width:62%;height:100%;opacity:.32;pointer-events:none;}
+  header h1{margin:6px 0 9px;font-size:34px;color:#fff;position:relative;z-index:1;letter-spacing:-.01em;}
+  header p{margin:0;color:rgba(255,255,255,.85);font-size:15px;font-family:'Inter',sans-serif;position:relative;z-index:1;}
+  .badge{
+    display:inline-block;background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.28);
+    padding:7px 16px;border-radius:999px;font-size:12.5px;margin-top:18px;
+    position:relative;z-index:1;font-family:'Inter',sans-serif;font-weight:600;letter-spacing:.01em;
+  }
+
+  /* TABS */
+  .tabs{display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap;}
+  .tab-btn{
+    flex:1;min-width:180px;padding:16px 20px;border-radius:16px;border:1px solid var(--line);
+    background:var(--white);cursor:pointer;text-align:left;font-family:'Inter',sans-serif;
+    transition:all .15s ease;box-shadow:0 2px 8px -4px rgba(11,53,95,.08);
+  }
+  .tab-btn:hover{border-color:var(--pulse);box-shadow:0 4px 14px -6px rgba(53,104,246,.35);}
+  .tab-btn .tb-name{font-family:'Crimson Pro',serif;font-weight:700;font-size:18px;color:var(--darkblue);display:block;}
+  .tab-btn .tb-sub{font-size:11.5px;color:var(--gray);margin-top:4px;display:block;}
+  .tab-btn.active{background:linear-gradient(135deg,var(--pulse) 0%,var(--pulse-dark) 100%);border-color:var(--pulse-dark);}
+  .tab-btn.active .tb-name,.tab-btn.active .tb-sub{color:#fff;}
+
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  section{
+    position:relative;
+    background:var(--white);border:1px solid var(--line);border-radius:20px;
+    padding:32px 34px 30px;margin-bottom:24px;
+    box-shadow:0 4px 18px -8px rgba(11,53,95,.10);
+  }
+  section::before{
+    content:"";position:absolute;top:0;left:26px;right:26px;height:3px;border-radius:0 0 4px 4px;
+    background:linear-gradient(90deg,var(--pulse),var(--pulse-soft));
+  }
+  section.highlight::before{background:linear-gradient(90deg,var(--amber),var(--amber-soft));}
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;flex-wrap:wrap;gap:10px;}
+  section h2{
+    font-size:20px;margin:0;color:var(--darkblue);
+    display:flex;align-items:center;gap:11px;
+  }
+  .icn{
+    width:32px;height:32px;border-radius:10px;background:var(--pulse-soft);
+    display:flex;align-items:center;justify-content:center;flex:0 0 32px;
+  }
+  .icn svg{stroke:var(--pulse);}
+  .icn.amber{background:var(--amber-soft);}
+  .icn.amber svg{stroke:var(--amber);}
+  .pill{
+    font-size:11px;font-weight:600;color:var(--pulse-dark);background:var(--pulse-soft);
+    padding:4px 11px;border-radius:999px;font-family:'Inter',sans-serif;white-space:nowrap;
+  }
+  .pill.amber{color:#8a5a20;background:var(--amber-soft);}
+  section .sub{color:var(--gray);font-size:12.5px;margin:6px 0 20px;font-family:'Inter',sans-serif;line-height:1.6;}
+
+  .tbl-wrap{border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(11,53,95,.04);}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;font-family:'Inter',sans-serif;font-variant-numeric:tabular-nums;}
+  thead th{
+    color:#fff;background:var(--darkblue);font-weight:600;font-size:10.5px;
+    text-transform:uppercase;letter-spacing:.07em;padding:13px 16px;text-align:right;
+  }
+  thead th:first-child{text-align:left;}
+  th.total,thead th.total{background:var(--pulse-dark);}
+  td{padding:12.5px 16px;text-align:right;border-bottom:1px solid var(--line);color:var(--black);}
+  td:first-child{text-align:left;color:var(--darkblue);font-weight:600;}
+  td .pct{color:var(--gray);font-weight:500;font-size:12px;}
+  tbody tr:nth-child(even){background:var(--beige);}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover td{background:var(--pulse-soft);}
+  td.total{font-weight:700;color:var(--darkblue);background:var(--haze)!important;}
+  tbody tr:hover td.total{background:var(--haze-2)!important;}
+  tr.subtle td{color:var(--gray);font-style:italic;font-size:12.5px;}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:4px;}
+  .kpi-card{
+    position:relative;border:1px solid var(--line);border-radius:16px;padding:20px 18px;text-align:center;
+    background:linear-gradient(160deg,var(--beige),var(--white));
+  }
+  .kpi-card::before{
+    content:"";position:absolute;top:0;left:18px;right:18px;height:3px;border-radius:0 0 4px 4px;
+    background:var(--pulse);
+  }
+  .kpi-card.warn::before{background:var(--amber);}
+  .kpi-card .label{font-size:11.5px;color:var(--gray);margin-bottom:12px;line-height:1.4;min-height:32px;font-family:'Inter',sans-serif;font-weight:500;}
+  .kpi-card .value{font-family:'Crimson Pro',serif;font-size:30px;font-weight:700;color:var(--darkblue);line-height:1;}
+  .kpi-card .value.small{font-size:24px;}
+  .kpi-card .value.green{color:var(--green);}
+  .kpi-card .value.amber{color:#8a5a20;}
+  .kpi-card .foot{font-size:10.5px;color:var(--gray);margin-top:9px;font-family:'Inter',sans-serif;padding-top:9px;border-top:1px dashed var(--line);}
+
+  .repartition-card{
+    border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    box-shadow:0 1px 2px rgba(11,53,95,.04);
+    background:linear-gradient(160deg,var(--beige),var(--white));
+    padding:28px 30px;
+  }
+  .repartition-grid{display:flex;align-items:center;gap:38px;flex-wrap:wrap;}
+  .donut-wrap{flex:0 0 208px;display:flex;justify-content:center;}
+  .donut{
+    width:208px;height:208px;border-radius:50%;position:relative;
+    box-shadow:0 10px 26px -12px rgba(11,53,95,.35), inset 0 0 0 1px rgba(255,255,255,.4);
+  }
+  .donut-hole{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:126px;height:126px;background:var(--white);border-radius:50%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    box-shadow:inset 0 0 0 1px var(--line), 0 2px 6px rgba(11,53,95,.06);
+  }
+  .donut-total{font-family:'Crimson Pro',serif;font-size:24px;font-weight:700;color:var(--darkblue);line-height:1;}
+  .donut-label{font-size:10px;color:var(--gray);text-transform:uppercase;letter-spacing:.06em;margin-top:5px;font-family:'Inter',sans-serif;}
+
+  .legend-list{flex:1;min-width:290px;display:flex;flex-direction:column;}
+  .legend-row{display:flex;align-items:center;gap:11px;padding:8.5px 6px;border-bottom:1px solid var(--line);border-radius:8px;}
+  .legend-row:last-child{border-bottom:none;}
+  .legend-row:hover{background:rgba(255,255,255,.7);}
+  .dot{width:11px;height:11px;border-radius:3px;flex:0 0 11px;box-shadow:0 0 0 3px rgba(255,255,255,.5) inset;}
+  .legend-label{flex:1;font-size:13px;font-weight:600;color:var(--darkblue);}
+  .legend-count{flex:0 0 50px;text-align:right;font-size:13px;font-weight:600;color:var(--black);font-variant-numeric:tabular-nums;}
+  .legend-pct{flex:0 0 60px;text-align:right;font-size:12px;font-weight:700;color:var(--white);font-variant-numeric:tabular-nums;background:var(--darkblue);border-radius:999px;padding:2px 9px;margin-left:4px;}
+  @media (max-width:760px){
+    .repartition-grid{flex-direction:column;}
+    .legend-list{width:100%;}
+  }
+
+  .bars-list{display:flex;flex-direction:column;gap:13px;margin:6px 0 4px;}
+  .bar-item{display:grid;grid-template-columns:230px 1fr 56px;align-items:center;gap:14px;}
+  .bar-item .bl{font-size:12.5px;color:var(--darkblue);font-weight:600;text-align:right;}
+  .bar-track{height:16px;border-radius:999px;background:var(--haze);overflow:hidden;}
+  .bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--pulse),var(--pulse-dark));}
+  .bar-fill.amber{background:linear-gradient(90deg,var(--amber),#b96f26);}
+  .bar-item .bv{font-size:13px;font-weight:700;color:var(--darkblue);text-align:right;font-variant-numeric:tabular-nums;}
+  @media (max-width:760px){
+    .bar-item{grid-template-columns:140px 1fr 46px;}
+    .bar-item .bl{font-size:11.5px;}
+  }
+
+  .mockup{
+    border:1px solid var(--line);border-radius:14px;background:var(--beige);padding:18px 20px;margin-top:6px;
+  }
+  .mockup .mh{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--darkblue);font-size:13px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line);}
+  .mockup p{font-size:12.5px;color:var(--black);font-family:'Inter',sans-serif;line-height:1.6;margin:0 0 10px;}
+  .two-col{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;}
+  .two-col > div{flex:1;min-width:280px;}
+  .reco-block{flex:1;min-width:230px;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:left;}
+  .reco-block .rel{font-size:11.5px;font-weight:600;color:var(--pulse-dark);margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;}
+  .reco-block h4{font-family:'Crimson Pro',serif;font-weight:600;font-size:17px;color:var(--darkblue);margin:0 0 8px;}
+  .reco-block p{font-size:12.5px;color:var(--gray);font-family:'Inter',sans-serif;line-height:1.6;margin:0;}
+
+  .roadmap-img{width:100%;border-radius:14px;border:1px solid var(--line);box-shadow:0 4px 14px -6px rgba(11,53,95,.15);margin-top:14px;}
+  .roadmap-cap{font-size:11px;color:var(--gray);text-align:center;margin-top:8px;font-family:'Inter',sans-serif;font-style:italic;}
+
+  footer{text-align:center;color:var(--gray);font-size:11.5px;margin-top:36px;font-family:'Inter',sans-serif;}
+
+  @media (max-width:760px){
+    .kpi-grid{grid-template-columns:repeat(2,1fr);}
+    table{font-size:12px;}
+    th,td{padding:9px 10px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <svg class="wire" viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg" fill="none">
+      <path d="M40 0 C 90 90, 10 120, 60 150" stroke="#fff" stroke-width="1.2"/>
+      <path d="M200 20 C 320 40, 260 160, 400 190" stroke="#fff" stroke-width="1.2"/>
+      <path d="M180 130 C 120 190, 260 230, 340 130" stroke="#fff" stroke-width="1.2"/>
+      <ellipse cx="330" cy="60" rx="70" ry="18" stroke="#fff" stroke-width="1" transform="rotate(-18 330 60)"/>
+    </svg>
+    <h1>Rapport de performance</h1>
+    <p>SIMAGO — 3 sites : Antony, Arpajon, Cimi — 27 juillet → 17 août 2026</p>
+    <span class="badge">7 846 appels traités · 1 181 RDV pris en autonomie · 27 juillet - 17 août 2026</span>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('antony', this)">
+      <span class="tb-name">Antony</span>
+      <span class="tb-sub">1 site · 2 475 appels traités</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('arpajon', this)">
+      <span class="tb-name">Arpajon</span>
+      <span class="tb-sub">4 centres · 3 583 appels traités</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('cimi', this)">
+      <span class="tb-name">Cimi</span>
+      <span class="tb-sub">3 centres · 1 788 appels traités</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('etapes', this)">
+      <span class="tb-name">Prochaine étape</span>
+      <span class="tb-sub">Déploiement &amp; playbook</span>
+    </button>
+  </div>
+
+  <!-- ============ PANEL ANTONY ============ -->
+  <div class="panel active" id="panel-antony">
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span>Indicateurs clés — Simago Antony</h2>
+        <span class="pill">27 juillet - 17 août 2026</span>
+      </div>
+      <p class="sub">Vue d'ensemble du site Antony, sur les 4 semaines analysées</p>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="label">Taux d'automatisation<br>(sans humain, sans transfert, sans tâche)</div>
+          <div class="value">41,7%</div>
+          <div class="foot">Sur 2 475 appels traités</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Taux de transformation prise de RDV</div>
+          <div class="value">42,2%</div>
+          <div class="foot">327 RDV / 775 demandes</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">CSAT patients<br>(note sur 5)</div>
+          <div class="value green">4,35</div>
+          <div class="foot">184 répondants sur la période</div>
+        </div>
+        <div class="kpi-card warn">
+          <div class="label">Taux de transfert</div>
+          <div class="value amber">43,2%</div>
+          <div class="foot">1 069 appels transférés sur 2 475</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Nombre d'appels traités</div>
+          <div class="value small">2 475</div>
+          <div class="foot">27 juillet - 17 août 2026</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Demandes de rendez-vous</div>
+          <div class="value small">775</div>
+          <div class="foot">31,3% des appels traités</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">RDV pris en autonomie par Vocca</div>
+          <div class="value small">327</div>
+          <div class="foot">42,2% des demandes</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Tâches créées</div>
+          <div class="value small">374</div>
+          <div class="foot">Cumul sur la période</div>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:16px;margin-bottom:0;"><strong>⚠️ Antony se distingue nettement des deux autres sites Simago : le taux de transfert atteint 43,2% (contre 9,2% à Arpajon et 27,0% à Cimi), ce qui tire son taux d'automatisation vers le bas (41,7%, le plus faible des 3 sites) malgré un taux de transformation dans la moyenne (42,2%).</strong></p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Évolution hebdomadaire — Antony</h2>
+        <span class="pill">Semaine 1 → Semaine 4</span>
+      </div>
+      <p class="sub">Comparaison semaine par semaine des indicateurs clés (les autres sections utilisent le cumul des 4 semaines)</p>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th>Sem. 1</th><th>Sem. 2</th><th>Sem. 3</th><th>Sem. 4</th><th class="total">Total</th></tr></thead>
+        <tbody>
+          <tr><td>Appels traités</td><td>79</td><td>851</td><td>783</td><td>762</td><td class="total">2 475</td></tr>
+          <tr><td>Demandes de RDV</td><td>19</td><td>301</td><td>216</td><td>239</td><td class="total">775</td></tr>
+          <tr><td>RDV pris en autonomie</td><td>6</td><td>105</td><td>89</td><td>127</td><td class="total">327</td></tr>
+          <tr><td>Taux d'automatisation</td><td>34,2%</td><td>42,3%</td><td>41,4%</td><td>42,1%</td><td class="total">41,7%</td></tr>
+          <tr><td>Taux de transformation</td><td>31,6%</td><td>34,9%</td><td>41,2%</td><td>53,1%</td><td class="total">42,2%</td></tr>
+          <tr><td>Taux de transfert</td><td>36,7%</td><td>40,9%</td><td>45,5%</td><td>44,1%</td><td class="total">43,2%</td></tr>
+          <tr class="subtle"><td>CSAT patients (note sur 5)</td><td>4,25</td><td>4,34</td><td>4,47</td><td>4,23</td><td class="total">4,35</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">Le taux de transformation progresse nettement sur les 4 semaines (31,6% → 53,1%), signe d'une automatisation qui s'améliore malgré un taux de transfert qui reste élevé et stable autour de 40-45%.</p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>Répartition des appels — Antony</h2>
+      </div>
+      <p class="sub">Motifs d'appel sur l'ensemble des 2 475 appels traités (4 semaines)</p>
+      <div class="repartition-card">
+        <div class="repartition-grid">
+          <div class="donut-wrap">
+            <div class="donut" style="background:conic-gradient(from 0deg,
+                #8E6FB3 0% 32.6%,
+                #3568F6 32.6% 64.0%,
+                #5B8AC7 64.0% 78.5%,
+                #D98A3D 78.5% 88.3%,
+                #6b7480 88.3% 91.4%,
+                #B23A48 91.4% 93.7%,
+                #0B355F 93.7% 96.0%,
+                #2AA9B8 96.0% 98.3%,
+                #3F9C7B 98.3% 99.7%,
+                #C9A227 99.7% 100%);">
+              <div class="donut-hole">
+                <div class="donut-total">2 475</div>
+                <div class="donut-label">appels</div>
+              </div>
+            </div>
+          </div>
+          <div class="legend-list">
+            <div class="legend-row"><span class="dot" style="background:#8E6FB3"></span><span class="legend-label">Mise en relation secrétariat</span><span class="legend-count">808</span><span class="legend-pct">32,6%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#3568F6"></span><span class="legend-label">Prise de rendez-vous</span><span class="legend-count">775</span><span class="legend-pct">31,3%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#5B8AC7"></span><span class="legend-label">Demande d'information générale</span><span class="legend-count">360</span><span class="legend-pct">14,5%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#D98A3D"></span><span class="legend-label">Demande d'information spécifique</span><span class="legend-count">243</span><span class="legend-pct">9,8%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#6b7480"></span><span class="legend-label">Accueil &amp; orientation</span><span class="legend-count">76</span><span class="legend-pct">3,1%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#B23A48"></span><span class="legend-label">Déplacement de RDV</span><span class="legend-count">58</span><span class="legend-pct">2,3%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#0B355F"></span><span class="legend-label">Annulation de RDV</span><span class="legend-count">57</span><span class="legend-pct">2,3%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#2AA9B8"></span><span class="legend-label">Numéro en liste blanche</span><span class="legend-count">57</span><span class="legend-pct">2,3%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#3F9C7B"></span><span class="legend-label">Confirmation de RDV</span><span class="legend-count">34</span><span class="legend-pct">1,4%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#C9A227"></span><span class="legend-label">Signalement de retard</span><span class="legend-count">7</span><span class="legend-pct">0,3%</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">Fait notable : « Mise en relation secrétariat » est le 1er motif d'appel à Antony (32,6%), devant la prise de RDV elle-même — configuration inverse des deux autres sites Simago, où la prise de RDV domine très largement.</p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></span>Automatisation — modifications &amp; annulations de RDV</h2>
+        <span class="pill">Antony · Cumul 4 semaines</span>
+      </div>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th>Demandes</th><th>Réalisées en autonomie</th><th class="total">Taux d'automatisation</th></tr></thead>
+        <tbody>
+          <tr><td>Modification de RDV</td><td>58</td><td>28</td><td class="total">48,3%</td></tr>
+          <tr><td>Annulation de RDV</td><td>57</td><td>33</td><td class="total">57,9%</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="mockup" style="margin-top:16px;">
+        <div class="mh">🔧 Comment augmenter ces taux</div>
+        <p>Ces deux taux sont déjà les meilleurs des 3 sites Simago. Grâce aux <strong>2 paramètres distincts</strong> désormais disponibles pour piloter séparément prise de RDV et modification/annulation, il serait possible de traiter la « mise en relation secrétariat » et le taux de transfert élevé sans dégrader ces bons résultats sur la modification/annulation.</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>Configuration actuelle</h2>
+        <span class="pill">Antony</span>
+      </div>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th class="total">Valeur</th></tr></thead>
+        <tbody>
+          <tr><td>Nombre de motifs configurés</td><td class="total">309</td></tr>
+          <tr><td>Ouverts à l'autonomie Vocca</td><td class="total">172 <span class="pct">(55,7%)</span></td></tr>
+          <tr><td>Fermés → création de tâche</td><td class="total">37 <span class="pct">(12,0%)</span></td></tr>
+          <tr><td>Transférés secrétariat</td><td class="total">23 <span class="pct">(7,4%)</span></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">Seuls 7,4% des motifs sont configurés en transfert secrétariat direct — le taux de transfert réel observé (43,2%) provient donc majoritairement du volume de « mise en relation secrétariat » demandé explicitement en cours d'appel, plutôt que d'une configuration de routage large.</p>
+    </section>
+
+    <section class="highlight">
+      <div class="section-head">
+        <h2><span class="icn amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg></span>Pourquoi les appels n'aboutissent pas</h2>
+        <span class="pill amber">Antony · Cumul 4 semaines</span>
+      </div>
+      <div class="bars-list">
+        <div class="bar-item"><div class="bl">Demande du patient (création de tâche)</div><div class="bar-track"><div class="bar-fill amber" style="width:100%"></div></div><div class="bv">32,8%</div></div>
+        <div class="bar-item"><div class="bl">Créneaux refusés par le patient</div><div class="bar-track"><div class="bar-fill" style="width:41.2%"></div></div><div class="bv">13,5%</div></div>
+        <div class="bar-item"><div class="bl">Motif configuré en transfert secrétariat</div><div class="bar-track"><div class="bar-fill" style="width:30.5%"></div></div><div class="bv">10,0%</div></div>
+        <div class="bar-item"><div class="bl">Aucune disponibilité renseignée</div><div class="bar-track"><div class="bar-fill" style="width:29.6%"></div></div><div class="bv">9,7%</div></div>
+      </div>
+      <p class="sub" style="margin-top:16px;margin-bottom:0;"><strong>Les demandes explicites du patient à être recontacté (32,8%) sont de loin la première cause. L'abandon précoce de l'appel représente 19,2% des causes recensées.</strong></p>
+    </section>
+
+  </div>
+
+  <!-- ============ PANEL ARPAJON ============ -->
+  <div class="panel" id="panel-arpajon">
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span>Indicateurs clés — Arpajon</h2>
+        <span class="pill">27 juillet - 17 août 2026 · 4 centres</span>
+      </div>
+      <p class="sub">Vue d'ensemble consolidée des 4 centres Arpajon (Centre d'Imagerie Médicale, IRM &amp; Scanner Simago Arpajon, IRM &amp; Scanner Jeu de Paume, Simago Jeu de Paume)</p>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="label">Taux d'automatisation<br>(sans humain, sans transfert, sans tâche)</div>
+          <div class="value">64,4%</div>
+          <div class="foot">Sur 3 583 appels traités</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Taux de transformation prise de RDV</div>
+          <div class="value">37,6%</div>
+          <div class="foot">664 RDV / 1 767 demandes</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">CSAT patients<br>(note sur 5)</div>
+          <div class="value green">4,24</div>
+          <div class="foot">452 répondants sur la période</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Taux de transfert</div>
+          <div class="value">9,2%</div>
+          <div class="foot">330 appels transférés sur 3 583</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Nombre d'appels traités</div>
+          <div class="value small">3 583</div>
+          <div class="foot">27 juillet - 17 août 2026</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Demandes de rendez-vous</div>
+          <div class="value small">1 767</div>
+          <div class="foot">49,3% des appels traités</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">RDV pris en autonomie par Vocca</div>
+          <div class="value small">664</div>
+          <div class="foot">37,6% des demandes</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Tâches créées</div>
+          <div class="value small">944</div>
+          <div class="foot">Cumul sur la période</div>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:16px;margin-bottom:0;"><strong>Arpajon est le site le plus performant des 3 sur l'automatisation (64,4%) et le taux de transfert (9,2%, le plus bas).</strong></p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Évolution hebdomadaire — Arpajon</h2>
+        <span class="pill">Semaine 1 → Semaine 4</span>
+      </div>
+      <p class="sub">Comparaison semaine par semaine des indicateurs clés, sur l'ensemble des 4 centres</p>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th>Sem. 1</th><th>Sem. 2</th><th>Sem. 3</th><th>Sem. 4</th><th class="total">Total</th></tr></thead>
+        <tbody>
+          <tr><td>Appels traités</td><td>60</td><td>1 197</td><td>1 093</td><td>1 233</td><td class="total">3 583</td></tr>
+          <tr><td>Demandes de RDV</td><td>30</td><td>602</td><td>554</td><td>581</td><td class="total">1 767</td></tr>
+          <tr><td>RDV pris en autonomie</td><td>15</td><td>215</td><td>209</td><td>225</td><td class="total">664</td></tr>
+          <tr><td>Taux d'automatisation</td><td>75,0%</td><td>65,7%</td><td>64,0%</td><td>63,2%</td><td class="total">64,4%</td></tr>
+          <tr><td>Taux de transformation</td><td>50,0%</td><td>35,7%</td><td>37,7%</td><td>38,7%</td><td class="total">37,6%</td></tr>
+          <tr><td>Taux de transfert</td><td>5,0%</td><td>8,3%</td><td>7,8%</td><td>11,6%</td><td class="total">9,2%</td></tr>
+          <tr class="subtle"><td>CSAT patients (note sur 5)</td><td>4,50</td><td>4,22</td><td>4,29</td><td>4,20</td><td class="total">4,24</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">*La semaine 1 (60 appels) est une semaine partielle en début de période, à interpréter avec prudence au vu du faible volume. Sur les semaines 2 à 4, le taux de transfert remonte progressivement (8,3% → 11,6%).</p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>Répartition des appels — Arpajon</h2>
+      </div>
+      <p class="sub">Motifs d'appel sur l'ensemble des 3 583 appels traités (4 semaines, 4 centres)</p>
+      <div class="repartition-card">
+        <div class="repartition-grid">
+          <div class="donut-wrap">
+            <div class="donut" style="background:conic-gradient(from 0deg,
+                #3568F6 0% 49.3%,
+                #5B8AC7 49.3% 68.8%,
+                #D98A3D 68.8% 83.9%,
+                #8E6FB3 83.9% 89.1%,
+                #6b7480 89.1% 92.9%,
+                #B23A48 92.9% 95.3%,
+                #0B355F 95.3% 97.3%,
+                #3F9C7B 97.3% 99.0%,
+                #2AA9B8 99.0% 99.5%,
+                #C9A227 99.5% 100%);">
+              <div class="donut-hole">
+                <div class="donut-total">3 583</div>
+                <div class="donut-label">appels</div>
+              </div>
+            </div>
+          </div>
+          <div class="legend-list">
+            <div class="legend-row"><span class="dot" style="background:#3568F6"></span><span class="legend-label">Prise de rendez-vous</span><span class="legend-count">1 767</span><span class="legend-pct">49,3%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#5B8AC7"></span><span class="legend-label">Demande d'information générale</span><span class="legend-count">697</span><span class="legend-pct">19,5%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#D98A3D"></span><span class="legend-label">Demande d'information spécifique</span><span class="legend-count">543</span><span class="legend-pct">15,2%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#8E6FB3"></span><span class="legend-label">Mise en relation secrétariat</span><span class="legend-count">184</span><span class="legend-pct">5,1%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#6b7480"></span><span class="legend-label">Accueil &amp; orientation</span><span class="legend-count">138</span><span class="legend-pct">3,9%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#B23A48"></span><span class="legend-label">Déplacement de RDV</span><span class="legend-count">84</span><span class="legend-pct">2,3%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#0B355F"></span><span class="legend-label">Annulation de RDV</span><span class="legend-count">74</span><span class="legend-pct">2,1%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#3F9C7B"></span><span class="legend-label">Confirmation de RDV</span><span class="legend-count">59</span><span class="legend-pct">1,6%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#2AA9B8"></span><span class="legend-label">Numéro en liste blanche</span><span class="legend-count">19</span><span class="legend-pct">0,5%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#C9A227"></span><span class="legend-label">Signalement de retard</span><span class="legend-count">18</span><span class="legend-pct">0,5%</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></span>Automatisation — modifications &amp; annulations de RDV</h2>
+        <span class="pill">Arpajon · Cumul 4 semaines</span>
+      </div>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th>Demandes</th><th>Réalisées en autonomie</th><th class="total">Taux d'automatisation</th></tr></thead>
+        <tbody>
+          <tr><td>Modification de RDV</td><td>84</td><td>39</td><td class="total">46,4%</td></tr>
+          <tr><td>Annulation de RDV</td><td>74</td><td>49</td><td class="total">66,2%</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="mockup" style="margin-top:16px;">
+        <div class="mh">🔧 Comment augmenter encore ces taux</div>
+        <p>Ces deux taux sont déjà les meilleurs des 3 sites Simago. Grâce aux <strong>2 paramètres distincts</strong> désormais disponibles, la prise de RDV peut rester en transfert/tâche là où nécessaire, sans affecter la bonne autonomie déjà acquise sur la modification/annulation.</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>Configuration actuelle</h2>
+        <span class="pill">Arpajon</span>
+      </div>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th class="total">Valeur</th></tr></thead>
+        <tbody>
+          <tr><td>Nombre de motifs configurés</td><td class="total">1 923</td></tr>
+          <tr><td>Ouverts à l'autonomie Vocca</td><td class="total">557 <span class="pct">(29,0%)</span></td></tr>
+          <tr><td>Fermés → création de tâche</td><td class="total">371 <span class="pct">(19,3%)</span></td></tr>
+          <tr><td>Transférés secrétariat</td><td class="total">0 <span class="pct">(0,0%)</span></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">1 923 motifs configurés — de loin le plus grand volume des 3 sites Simago (contre 309 à Antony et 272 à Cimi), reflet de la taille du site. Seuls 29,0% sont ouverts à l'autonomie Vocca malgré un bon taux d'automatisation global : une marge de progression existe.</p>
+    </section>
+
+    <section class="highlight">
+      <div class="section-head">
+        <h2><span class="icn amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg></span>Pourquoi les appels n'aboutissent pas</h2>
+        <span class="pill amber">Arpajon · Cumul 4 semaines</span>
+      </div>
+      <div class="bars-list">
+        <div class="bar-item"><div class="bl">Demande du patient (création de tâche)</div><div class="bar-track"><div class="bar-fill amber" style="width:100%"></div></div><div class="bv">21,3%</div></div>
+        <div class="bar-item"><div class="bl">Abandon précoce de l'appel</div><div class="bar-track"><div class="bar-fill amber" style="width:99.1%"></div></div><div class="bv">21,1%</div></div>
+        <div class="bar-item"><div class="bl">Motif configuré en création de tâche</div><div class="bar-track"><div class="bar-fill" style="width:90.1%"></div></div><div class="bv">19,2%</div></div>
+        <div class="bar-item"><div class="bl">Créneaux refusés par le patient</div><div class="bar-track"><div class="bar-fill" style="width:66.2%"></div></div><div class="bv">14,1%</div></div>
+      </div>
+      <p class="sub" style="margin-top:16px;margin-bottom:0;"><strong>Quatre causes sont proches en poids (21,3%, 21,1%, 19,2%, 14,1%) — aucune ne domine nettement, contrairement à Antony et Cimi. L'abandon précoce de l'appel (21,1%) mérite une attention particulière ici car il est aussi élevé que la première cause.</strong></p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></span>Focus par centre — Arpajon</h2>
+        <span class="pill">Cumul 4 semaines</span>
+      </div>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Centre</th><th>Appels traités</th><th>Demandes RDV</th><th>RDV autonomie</th><th>Taux auto.</th><th>Taux transfo.</th><th>Taux transfert</th><th class="total">CSAT</th></tr></thead>
+        <tbody>
+          <tr><td>Centre d'Imagerie Médicale Arpajon</td><td>1 436</td><td>798</td><td>301</td><td>72,9%</td><td>37,7%</td><td>12,6%</td><td class="total">4,33</td></tr>
+          <tr><td>IRM &amp; Scanner Simago Arpajon</td><td>561</td><td>193</td><td>59</td><td>53,5%</td><td>30,6%</td><td>15,5%</td><td class="total">4,25</td></tr>
+          <tr class="subtle"><td>IRM &amp; Scanner Simago Jeu de Paume</td><td>132</td><td>77</td><td>37</td><td>—*</td><td>48,1%</td><td>1,5%</td><td class="total">4,37</td></tr>
+          <tr><td>Simago Jeu de Paume</td><td>1 454</td><td>699</td><td>267</td><td>71,6%</td><td>38,2%</td><td>4,1%</td><td class="total">4,11</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">*Le taux d'automatisation calculé pour « IRM &amp; Scanner Simago Jeu de Paume » ressort négatif dans les données brutes (nombre de tâches créées supérieur au nombre d'appels traités certaines semaines) : c'est une anomalie de remontée de données à vérifier avec l'équipe, la valeur n'est donc pas affichée. Le Centre d'Imagerie Médicale Arpajon reste le plus performant du groupe (72,9% d'automatisation).</p>
+    </section>
+
+  </div>
+
+  <!-- ============ PANEL CIMI ============ -->
+  <div class="panel" id="panel-cimi">
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span>Indicateurs clés — Cimi</h2>
+        <span class="pill">27 juillet - 17 août 2026 · 3 centres</span>
+      </div>
+      <p class="sub">Vue d'ensemble consolidée des 3 centres Cimi (Centre de l'endométriose, Cimi Place Italie, Cimi annexes Gobelin)</p>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="label">Taux d'automatisation<br>(sans humain, sans transfert, sans tâche)</div>
+          <div class="value">57,7%</div>
+          <div class="foot">Sur 1 788 appels traités</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Taux de transformation prise de RDV</div>
+          <div class="value">21,3%</div>
+          <div class="foot">190 RDV / 890 demandes</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">CSAT patients<br>(note sur 5)</div>
+          <div class="value green">4,22</div>
+          <div class="foot">164 répondants sur la période</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Taux de transfert</div>
+          <div class="value">27,0%</div>
+          <div class="foot">483 appels transférés sur 1 788</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Nombre d'appels traités</div>
+          <div class="value small">1 788</div>
+          <div class="foot">27 juillet - 17 août 2026</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Demandes de rendez-vous</div>
+          <div class="value small">890</div>
+          <div class="foot">49,8% des appels traités</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">RDV pris en autonomie par Vocca</div>
+          <div class="value small">190</div>
+          <div class="foot">21,3% des demandes</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Tâches créées</div>
+          <div class="value small">273</div>
+          <div class="foot">Cumul sur la période</div>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:16px;margin-bottom:0;"><strong>Cimi affiche le taux de transformation le plus bas des 3 sites (21,3%, contre 37,6% à Arpajon et 42,2% à Antony) — à relativiser au vu du très faible volume de deux des trois centres (voir Focus par centre).</strong></p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Évolution hebdomadaire — Cimi</h2>
+        <span class="pill">Semaine 1 → Semaine 4</span>
+      </div>
+      <p class="sub">Comparaison semaine par semaine des indicateurs clés, sur l'ensemble des 3 centres</p>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th>Sem. 1</th><th>Sem. 2</th><th>Sem. 3</th><th>Sem. 4</th><th class="total">Total</th></tr></thead>
+        <tbody>
+          <tr><td>Appels traités</td><td>17</td><td>623</td><td>470</td><td>678</td><td class="total">1 788</td></tr>
+          <tr><td>Demandes de RDV</td><td>6</td><td>324</td><td>227</td><td>333</td><td class="total">890</td></tr>
+          <tr><td>RDV pris en autonomie</td><td>1</td><td>60</td><td>49</td><td>80</td><td class="total">190</td></tr>
+          <tr><td>Taux d'automatisation</td><td>58,8%</td><td>57,5%</td><td>57,2%</td><td>58,3%</td><td class="total">57,7%</td></tr>
+          <tr><td>Taux de transformation</td><td>16,7%</td><td>18,5%</td><td>21,6%</td><td>24,0%</td><td class="total">21,3%</td></tr>
+          <tr><td>Taux de transfert</td><td>35,3%</td><td>30,3%</td><td>24,0%</td><td>25,8%</td><td class="total">27,0%</td></tr>
+          <tr class="subtle"><td>CSAT patients (note sur 5)</td><td>—</td><td>4,20</td><td>4,23</td><td>4,23</td><td class="total">4,22</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>Répartition des appels — Cimi</h2>
+      </div>
+      <p class="sub">Motifs d'appel sur l'ensemble des 1 788 appels traités (4 semaines, 3 centres)</p>
+      <div class="repartition-card">
+        <div class="repartition-grid">
+          <div class="donut-wrap">
+            <div class="donut" style="background:conic-gradient(from 0deg,
+                #3568F6 0% 49.8%,
+                #D98A3D 49.8% 68.0%,
+                #5B8AC7 68.0% 83.8%,
+                #0B355F 83.8% 88.5%,
+                #B23A48 88.5% 92.2%,
+                #8E6FB3 92.2% 95.4%,
+                #6b7480 95.4% 97.5%,
+                #3F9C7B 97.5% 99.2%,
+                #C9A227 99.2% 99.9%,
+                #2AA9B8 99.9% 100%);">
+              <div class="donut-hole">
+                <div class="donut-total">1 788</div>
+                <div class="donut-label">appels</div>
+              </div>
+            </div>
+          </div>
+          <div class="legend-list">
+            <div class="legend-row"><span class="dot" style="background:#3568F6"></span><span class="legend-label">Prise de rendez-vous</span><span class="legend-count">890</span><span class="legend-pct">49,8%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#D98A3D"></span><span class="legend-label">Demande d'information spécifique</span><span class="legend-count">325</span><span class="legend-pct">18,2%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#5B8AC7"></span><span class="legend-label">Demande d'information générale</span><span class="legend-count">284</span><span class="legend-pct">15,9%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#0B355F"></span><span class="legend-label">Annulation de RDV</span><span class="legend-count">83</span><span class="legend-pct">4,6%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#B23A48"></span><span class="legend-label">Déplacement de RDV</span><span class="legend-count">67</span><span class="legend-pct">3,7%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#8E6FB3"></span><span class="legend-label">Mise en relation secrétariat</span><span class="legend-count">57</span><span class="legend-pct">3,2%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#6b7480"></span><span class="legend-label">Accueil &amp; orientation</span><span class="legend-count">38</span><span class="legend-pct">2,1%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#3F9C7B"></span><span class="legend-label">Confirmation de RDV</span><span class="legend-count">30</span><span class="legend-pct">1,7%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#C9A227"></span><span class="legend-label">Signalement de retard</span><span class="legend-count">13</span><span class="legend-pct">0,7%</span></div>
+            <div class="legend-row"><span class="dot" style="background:#2AA9B8"></span><span class="legend-label">Numéro en liste blanche</span><span class="legend-count">1</span><span class="legend-pct">0,1%</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></span>Automatisation — modifications &amp; annulations de RDV</h2>
+        <span class="pill">Cimi · Cumul 4 semaines</span>
+      </div>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th>Demandes</th><th>Réalisées en autonomie</th><th class="total">Taux d'automatisation</th></tr></thead>
+        <tbody>
+          <tr><td>Modification de RDV</td><td>67</td><td>16</td><td class="total">23,9%</td></tr>
+          <tr><td>Annulation de RDV</td><td>83</td><td>35</td><td class="total">42,2%</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="mockup" style="margin-top:16px;">
+        <div class="mh">🔧 Comment augmenter ces taux</div>
+        <p>Désormais, <strong>2 paramètres distincts</strong> pilotent séparément la prise de RDV d'un côté, et la modification/annulation de l'autre. Il est possible de garder la <strong>prise de RDV</strong> en transfert d'appel ou en création de tâche, tout en laissant <strong>l'autonomie à Vocca pour la modification et l'annulation</strong> des RDV existants — ces deux taux sont les plus bas des 3 sites Simago et représentent un levier de progression pour Cimi.</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>Configuration actuelle</h2>
+        <span class="pill">Cimi</span>
+      </div>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Indicateur</th><th class="total">Valeur</th></tr></thead>
+        <tbody>
+          <tr><td>Nombre de motifs configurés</td><td class="total">272</td></tr>
+          <tr><td>Ouverts à l'autonomie Vocca</td><td class="total">105 <span class="pct">(38,6%)</span></td></tr>
+          <tr><td>Fermés → création de tâche</td><td class="total">63 <span class="pct">(23,2%)</span></td></tr>
+          <tr><td>Transférés secrétariat</td><td class="total">18 <span class="pct">(6,6%)</span></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">38,6% des motifs sont ouverts à l'autonomie Vocca — une marge de progression existe pour améliorer le taux d'automatisation global (57,7%).</p>
+    </section>
+
+    <section class="highlight">
+      <div class="section-head">
+        <h2><span class="icn amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg></span>Pourquoi les appels n'aboutissent pas</h2>
+        <span class="pill amber">Cimi · Cumul 4 semaines</span>
+      </div>
+      <div class="bars-list">
+        <div class="bar-item"><div class="bl">Demande du patient (création de tâche)</div><div class="bar-track"><div class="bar-fill amber" style="width:100%"></div></div><div class="bv">28,5%</div></div>
+        <div class="bar-item"><div class="bl">Aucune disponibilité renseignée</div><div class="bar-track"><div class="bar-fill amber" style="width:68.1%"></div></div><div class="bv">19,4%</div></div>
+        <div class="bar-item"><div class="bl">Créneaux refusés par le patient</div><div class="bar-track"><div class="bar-fill" style="width:53.0%"></div></div><div class="bv">14,2%</div></div>
+        <div class="bar-item"><div class="bl">Motif configuré en transfert secrétariat</div><div class="bar-track"><div class="bar-fill" style="width:49.8%"></div></div><div class="bv">12,1%</div></div>
+      </div>
+      <p class="sub" style="margin-top:16px;margin-bottom:0;"><strong>Les demandes explicites du patient à être recontacté (28,5%) sont la première cause. « Aucune disponibilité renseignée » (19,4%) est nettement plus présente qu'à Arpajon et Antony — un point à vérifier dans la configuration des agendas des nouveaux centres.</strong></p>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2><span class="icn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></span>Focus par centre — Cimi</h2>
+        <span class="pill">Cumul, période variable selon le centre</span>
+      </div>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Centre</th><th>Appels traités</th><th>Demandes RDV</th><th>RDV autonomie</th><th>Taux auto.</th><th>Taux transfo.</th><th>Taux transfert</th><th class="total">CSAT</th></tr></thead>
+        <tbody>
+          <tr class="subtle"><td>Centre de l'endométriose</td><td>37</td><td>15</td><td>0</td><td>45,9%</td><td>0,0%</td><td>2,7%</td><td class="total">4,70</td></tr>
+          <tr><td>Cimi Place Italie</td><td>1 722</td><td>852</td><td>190</td><td>58,7%</td><td>22,3%</td><td>27,9%</td><td class="total">4,21</td></tr>
+          <tr class="subtle"><td>Cimi annexes Gobelin</td><td>29</td><td>23</td><td>0</td><td>17,2%</td><td>0,0%</td><td>6,9%</td><td class="total">3,88</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;"><strong>Le Centre de l'endométriose et Cimi annexes Gobelin affichent un très faible volume et 0% de transformation malgré des demandes de RDV réelles (15 et 23) — c'est le principal frein au taux de transformation global de Cimi (21,3%). Cimi Place Italie, de loin le plus gros volume des 3, transforme déjà 22,3% de ses demandes.</strong> Voir « Prochaines étapes » ci-dessous.</p>
+    </section>
+
+  </div>
+
+  <!-- ============ PANEL PROCHAINE ETAPE ============ -->
+  <div class="panel" id="panel-etapes">
+
+    <section class="highlight">
+      <div class="section-head">
+        <h2><span class="icn amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>Prochaines étapes ?</h2>
+        <span class="pill amber">Vue groupe Simago</span>
+      </div>
+      <p class="sub">Le cas des centres de l'endométriose et Gobelin (Cimi), à très faible volume et encore à 0% de transformation, montre l'intérêt de formaliser le processus de déploiement pour les prochains sites du groupe.</p>
+      <div class="two-col" style="margin-bottom:22px;">
+        <div class="reco-block">
+          <div class="rel">1 · Nouveau site</div>
+          <h4>Déploiement Brunoy ?</h4>
+          <p>À évaluer comme prochain site à intégrer au groupe Simago, sur le même modèle que les centres récemment déployés (Cimi Place Italie, Centre de l'endométriose, Gobelin).</p>
+        </div>
+        <div class="reco-block">
+          <div class="rel">2 · Process</div>
+          <h4>Playbook déploiement Simago</h4>
+          <p>Formaliser un playbook de déploiement dédié à Simago pour réduire le temps de mise en route des nouveaux sites — les centres de l'endométriose et Gobelin mettent encore plusieurs semaines à convertir leurs premières demandes de RDV après leur lancement.</p>
+        </div>
+      </div>
+      <img class="roadmap-img" src="roadmap-simago.png" alt="Feuille de route Vocca pour une mise en place sereine — 5 étapes : Configuration, Paramétrage téléphonique, Formation de l'équipe, Lancement, Suivi">
+      <p class="roadmap-cap">Feuille de route actuelle en 5 étapes (Configuration → Paramétrage téléphonique → Formation de l'équipe → Lancement → Suivi) — base de travail pour le playbook déploiement Simago.</p>
+    </section>
+
+  </div>
+
+  <footer>Rapport généré le 24 août 2026 — données Vocca, SIMAGO (3 sites : Antony, Arpajon, Cimi ; 8 centres au total), 27 juillet → 17 août 2026.</footer>
+</div>
+
+<script>
+function showTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+  document.getElementById('panel-' + id).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
